@@ -1,48 +1,14 @@
+import { groupByUniqueCategory } from '@/lib/portalSearch.mjs'
 import CategorySection from './CategorySection'
 
 export default function GridView({
 
-  evaluaciones = []
+  evaluaciones = [],
+  selectedCategory = 'all'
 
 }) {
 
-  /*
-    AGRUPAR POR CATEGORÍA
-    (las evaluaciones sin categoría van en su propia sección)
-  */
-
-  const grupos = {}
-  const sinCategoria = []
-
-  evaluaciones.forEach((evaluacion) => {
-
-    if (evaluacion.categorias && evaluacion.categorias.length > 0) {
-
-      evaluacion.categorias.forEach((categoria) => {
-
-        if (!categoria) return
-
-        if (!grupos[categoria]) {
-          grupos[categoria] = []
-        }
-
-        grupos[categoria].push(evaluacion)
-
-      })
-
-    } else {
-
-      sinCategoria.push(evaluacion)
-
-    }
-
-  })
-
-  const entradas = Object.entries(grupos)
-
-  if (sinCategoria.length > 0) {
-    entradas.push(['Sin categoría', sinCategoria])
-  }
+  const entradas = groupByUniqueCategory(evaluaciones, selectedCategory)
 
   /*
     ESTADO VACÍO

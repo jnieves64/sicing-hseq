@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 import useAuth from '@/hooks/useAuth'
+import { safeReturnPath } from '@/lib/portalSearch.mjs'
 
 import LoginTitle from './LoginTitle'
 import EmailField from './EmailField'
@@ -57,7 +58,7 @@ export default function LoginForm() {
 
         const redirect = searchParams.get('redirect')
 
-        router.push(redirect || '/')
+        router.push(safeReturnPath(redirect))
 
     }
 

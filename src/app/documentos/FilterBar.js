@@ -17,6 +17,7 @@ export default function FilterBar({
       >
   
         <select
+          aria-label="Filtrar por categoría"
   
           value={selectedCategory}
   

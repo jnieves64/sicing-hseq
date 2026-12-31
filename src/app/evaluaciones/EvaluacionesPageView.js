@@ -104,7 +104,7 @@ export default function EvaluacionesPageView() {
           setViewMode={setViewMode}
         />
 
-        <EvaluacionesContent evaluaciones={filteredEvaluaciones} viewMode={viewMode} />
+        <EvaluacionesContent evaluaciones={filteredEvaluaciones} viewMode={viewMode} selectedCategory={selectedCategory} />
 
       </main>
     </div>

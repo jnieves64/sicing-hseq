@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import useAuth from '@/hooks/useAuth'
+import { safeReturnPath } from '@/lib/portalSearch.mjs'
 
 export default function GuestGuard({ children }) {
 
@@ -20,7 +21,7 @@ export default function GuestGuard({ children }) {
 
             const redirect = searchParams.get('redirect')
 
-            router.replace(redirect || '/')
+            router.replace(safeReturnPath(redirect))
 
         }
 

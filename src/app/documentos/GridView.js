@@ -1,45 +1,14 @@
+import { groupByUniqueCategory } from '@/lib/portalSearch.mjs'
 import CategorySection from './CategorySection'
 
 export default function GridView({
 
-  documents = []
+  documents = [],
+  selectedCategory = 'all'
 
 }) {
 
-  /*
-    GROUP DOCUMENTS
-    BY CATEGORY
-  */
-
-  const groupedDocuments = documents.reduce(
-    (accumulator, document) => {
-      const categories = document.categorias;
-
-      if (categories && categories.length > 0) {
-        categories.forEach((category) => {
-          if (!category) return;
-
-          if (!accumulator[category]) {
-            accumulator[category] = [];
-          }
-          accumulator[category].push(document);
-        });
-      }
-
-      return accumulator;
-    },
-    {}
-  );
-
-  /*
-    CONVERT TO ARRAY
-  */
-
-  const categoryEntries =
-
-    Object.entries(
-      groupedDocuments
-    )
+  const categoryEntries = groupByUniqueCategory(documents, selectedCategory)
 
   /*
     EMPTY STATE

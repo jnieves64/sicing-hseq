@@ -4,7 +4,8 @@ import ListView from './ListView'
 export default function EvaluacionesContent({
 
   evaluaciones = [],
-  viewMode = 'grid'
+  viewMode = 'grid',
+  selectedCategory = 'all'
 
 }) {
 
@@ -41,7 +42,7 @@ export default function EvaluacionesContent({
       {/* CONTENT */}
 
       {viewMode === 'grid' ? (
-        <GridView evaluaciones={evaluaciones} />
+        <GridView evaluaciones={evaluaciones} selectedCategory={selectedCategory} />
       ) : (
         <ListView evaluaciones={evaluaciones} />
       )}

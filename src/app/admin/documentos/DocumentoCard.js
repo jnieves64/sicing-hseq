@@ -1,3 +1,4 @@
+import { versionLabel } from '@/lib/portalSearch.mjs'
 import AccionesCell from './AccionesCell'
 
 const ESTADO_STYLES = {
@@ -36,7 +37,7 @@ export default function DocumentoCard({ documento, onEliminar }) {
       </div>
 
       <div className="flex items-center justify-between text-xs text-gray-500">
-        <span>Versión {documento.version}</span>
+        <span>{versionLabel(documento.version)}</span>
         <span>{documento.fecha}</span>
       </div>
 

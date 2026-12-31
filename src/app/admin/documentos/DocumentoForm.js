@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { safeDocumentUrl } from '@/lib/portalSearch.mjs'
 import CategoriaCheckboxGroup from './CategoriaCheckboxGroup'
 
 export default function DocumentoForm({
@@ -18,7 +19,7 @@ export default function DocumentoForm({
     const [descripcion, setDescripcion] = useState(documento?.descripcion || '')
     const [urlArchivo, setUrlArchivo] = useState(documento?.url_archivo || '')
     const [version, setVersion] = useState(documento?.version || '')
-    const [estado, setEstado] = useState(documento?.estado_publicacion || 'activo')
+    const [estado, setEstado] = useState(documento?.estado_publicacion || 'inactivo')
     const [categoriaIds, setCategoriaIds] = useState(
         documento?.categorias?.map((c) => c.id) || []
     )
@@ -41,6 +42,16 @@ export default function DocumentoForm({
             return
         }
 
+        if (!safeDocumentUrl(urlArchivo)) {
+            setError('Ingresa una URL HTTPS válida del documento.')
+            return
+        }
+
+        if (estado === 'activo' && !version.trim()) {
+            setError('Registra la versión del documento antes de publicarlo.')
+            return
+        }
+
         if (categoriaIds.length === 0) {
             setError('Debes seleccionar al menos una categoría.')
             return
@@ -49,10 +60,10 @@ export default function DocumentoForm({
         setLoading(true)
 
         const { error } = await onSubmit({
-            nombre,
-            descripcion,
-            url_archivo: urlArchivo,
-            version,
+            nombre: nombre.trim(),
+            descripcion: descripcion.trim(),
+            url_archivo: urlArchivo.trim(),
+            version: version.trim(),
             estado_publicacion: estado,
             categoriaIds
         })
@@ -110,7 +121,7 @@ export default function DocumentoForm({
                         placeholder="https://drive.google.com/..."
                         className="border border-gray-300 rounded-lg px-4 py-2.5 text-sm bg-gray-50 disabled:opacity-60"
                     />
-                    <p className="text-xs text-gray-400">Ingresa el link público de Google Drive donde está el archivo.</p>
+                    <p className="text-xs text-gray-400">Ingresa un enlace HTTPS autorizado para visualización. Mantén las restricciones de descarga en Drive.</p>
                 </div>
 
             </div>
@@ -132,7 +143,7 @@ export default function DocumentoForm({
                             placeholder="Ej. 01"
                             className="border border-gray-300 rounded-lg px-4 py-2.5 text-sm bg-gray-50 disabled:opacity-60"
                         />
-                        <p className="text-xs text-gray-400">Indica la versión actual del documento.</p>
+                        <p className="text-xs text-gray-400">Obligatoria al publicar un documento activo. Verifica la versión en el PDF; no la supongas.</p>
                     </div>
 
                     <div className="flex flex-col gap-2">

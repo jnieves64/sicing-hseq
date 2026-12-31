@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import useAuth from '@/hooks/useAuth'
 import { getModuloByRuta } from '@/services/modulosService'
 
-export default function AuthGuard({ ruta, children }) {
+export default function AuthGuard({ ruta, redirectTo = ruta, children }) {
 
     const router = useRouter()
 
@@ -62,10 +62,10 @@ export default function AuthGuard({ ruta, children }) {
         if (loading) return
 
         if (requiresAuth && !isAuthenticated) {
-            router.replace(`/login?redirect=${encodeURIComponent(ruta)}&reason=session_required`)
+            router.replace(`/login?redirect=${encodeURIComponent(redirectTo)}&reason=session_required`)
         }
 
-    }, [loading, requiresAuth, isAuthenticated, router, ruta])
+    }, [loading, requiresAuth, isAuthenticated, router, redirectTo])
 
     if (loading) {
         return null

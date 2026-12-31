@@ -1,8 +1,8 @@
+import { versionLabel, safeDocumentUrl } from '@/lib/portalSearch.mjs'
 import {
 
     FileText,
-    Eye,
-    Download
+    Eye
   
   } from 'lucide-react'
   
@@ -12,45 +12,8 @@ import {
   
   }) {
   
-    /*
-      DOWNLOAD HANDLER
-    */
-  
-    const handleDownload = () => {
-  
-      if (!document?.url_archivo) return
-  
-      /*
-        GOOGLE DRIVE DOWNLOAD URL
-      */
-  
-      const fileId =
-        document.url_archivo
-          .split('/d/')[1]
-          ?.split('/')[0]
-  
-      if (!fileId) {
-  
-        window.open(
-          document.url_archivo,
-          '_blank'
-        )
-  
-        return
-  
-      }
-  
-      const downloadUrl =
-  
-        `https://drive.google.com/uc?export=download&id=${fileId}`
-  
-      window.open(
-        downloadUrl,
-        '_blank'
-      )
-  
-    }
-  
+    const url = safeDocumentUrl(document.url_archivo)
+
     return (
   
       <article
@@ -138,7 +101,7 @@ import {
   
                 text-black
   
-                truncate
+                break-words
               "
             >
   
@@ -155,9 +118,9 @@ import {
               "
             >
   
-              Versión {document.version}
+              {versionLabel(document.version)}
               {' · '}
-              Actualizado {document.fecha}
+              Registrado {document.fecha}
   
             </p>
   
@@ -230,86 +193,13 @@ import {
             "
           >
   
-            {/* VIEW */}
-  
-            <a
-              href={document.url_archivo}
-              target="_blank"
-              rel="noopener noreferrer"
-  
-              className="
-                w-10
-                h-10
-  
-                rounded-xl
-  
-                border
-                border-gray-300
-  
-                flex
-                items-center
-                justify-center
-  
-                text-gray-700
-  
-                transition-all
-                duration-200
-  
-                hover:bg-primary/10
-                hover:text-primary
-  
-                cursor-pointer
-              "
-            >
-  
-              <Eye
-                className="
-                  w-4
-                  h-4
-                "
-              />
-  
-            </a>
-  
-            {/* DOWNLOAD */}
-  
-            <button
-              onClick={handleDownload}
-  
-              className="
-                w-10
-                h-10
-  
-                rounded-xl
-  
-                border
-                border-gray-300
-  
-                flex
-                items-center
-                justify-center
-  
-                text-gray-700
-  
-                transition-all
-                duration-200
-  
-                hover:bg-primary
-                hover:text-white
-  
-                cursor-pointer
-              "
-            >
-  
-              <Download
-                className="
-                  w-4
-                  h-4
-                "
-              />
-  
-            </button>
-  
+            {url ? (
+              <a href={url} target="_blank" rel="noopener noreferrer"
+                aria-label={`Ver ${document.nombre} (se abre en otra pestaña)`}
+                className="h-10 px-3 rounded-xl border border-gray-300 flex items-center justify-center gap-2 text-gray-700 text-sm hover:bg-primary/10 focus-visible:outline-primary">
+                <Eye size={16} aria-hidden="true" /> Ver
+              </a>
+            ) : <span className="text-sm text-gray-500">Enlace no disponible</span>}
           </div>
   
         </div>

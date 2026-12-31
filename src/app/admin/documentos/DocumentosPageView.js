@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import Link from 'next/link'
+import { matchesSearch } from '@/lib/portalSearch.mjs'
 
 import {
     getDocumentos,
@@ -22,35 +23,38 @@ export default function DocumentosPageView() {
 
     const [categoriaFiltro, setCategoriaFiltro] = useState('')
     const [estadoFiltro, setEstadoFiltro] = useState('')
+    const [busqueda, setBusqueda] = useState('')
+    const [versionFiltro, setVersionFiltro] = useState('')
 
-    const cargarDatos = async () => {
-
-        setLoading(true)
-        setError('')
-
-        const [
-            { documentos: documentosData, error: documentosError },
-            { categorias: categoriasData, error: categoriasError }
-        ] = await Promise.all([
-            getDocumentos(),
-            getCategorias()
-        ])
-
+    const aplicarDatos = useCallback(([
+        { documentos: documentosData, error: documentosError },
+        { categorias: categoriasData, error: categoriasError }
+    ]) => {
         if (documentosError || categoriasError) {
             setError('No se pudieron cargar los documentos.')
-            setLoading(false)
-            return
+        } else {
+            setError('')
+            setDocumentos(documentosData)
+            setCategorias(categoriasData)
         }
-
-        setDocumentos(documentosData)
-        setCategorias(categoriasData)
         setLoading(false)
+    }, [])
 
-    }
+    const reportarError = useCallback(() => {
+        setError('No se pudieron cargar los documentos.')
+        setLoading(false)
+    }, [])
+
+    const cargarDatos = () =>
+        Promise.all([getDocumentos(), getCategorias()]).then(aplicarDatos).catch(reportarError)
 
     useEffect(() => {
-        cargarDatos()
-    }, [])
+        let vigente = true
+        Promise.all([getDocumentos(), getCategorias()])
+            .then(datos => { if (vigente) aplicarDatos(datos) })
+            .catch(() => { if (vigente) reportarError() })
+        return () => { vigente = false }
+    }, [aplicarDatos, reportarError])
 
     const documentosFiltrados = useMemo(() => {
 
@@ -66,10 +70,14 @@ export default function DocumentosPageView() {
             .filter((documento) => {
                 if (categoriaFiltro && !documento.categorias?.some((c) => String(c.id) === categoriaFiltro)) return false
                 if (estadoFiltro && documento.estado_publicacion !== estadoFiltro) return false
-                return true
+                const tieneVersion = Boolean(String(documento.version ?? '').trim())
+                if (versionFiltro === 'pendiente' && tieneVersion) return false
+                if (versionFiltro === 'registrada' && !tieneVersion) return false
+                return matchesSearch(busqueda, documento.nombre, documento.descripcion, documento.version,
+                    documento.categorias?.map(c => c.nombre) || [])
             })
 
-    }, [documentos, categoriaFiltro, estadoFiltro])
+    }, [documentos, categoriaFiltro, estadoFiltro, busqueda, versionFiltro])
 
     const activosCount = documentos.filter((d) => d.estado_publicacion === 'activo').length
     const inactivosCount = documentos.filter((d) => d.estado_publicacion === 'inactivo').length
@@ -89,6 +97,7 @@ export default function DocumentosPageView() {
             return
         }
 
+        setLoading(true)
         await cargarDatos()
 
     }
@@ -133,6 +142,10 @@ export default function DocumentosPageView() {
             />
 
             <FiltersBar
+                busqueda={busqueda}
+                onBusquedaChange={setBusqueda}
+                versionFiltro={versionFiltro}
+                onVersionChange={setVersionFiltro}
                 categorias={categorias}
                 categoriaFiltro={categoriaFiltro}
                 onCategoriaChange={setCategoriaFiltro}
@@ -140,6 +153,7 @@ export default function DocumentosPageView() {
                 onEstadoChange={setEstadoFiltro}
             />
 
+            <p className="text-sm text-gray-600" role="status">{documentosFiltrados.length} documentos encontrados</p>
             <DocumentosTable
                 documentos={documentosFiltrados}
                 onEliminar={handleEliminar}

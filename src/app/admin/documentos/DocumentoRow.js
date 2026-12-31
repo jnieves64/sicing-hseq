@@ -1,3 +1,4 @@
+import { versionLabel } from '@/lib/portalSearch.mjs'
 import AccionesCell from './AccionesCell'
 
 const ESTADO_STYLES = {
@@ -32,7 +33,7 @@ export default function DocumentoRow({ documento, onEliminar }) {
       </td>
 
       <td className="py-3 px-4 text-sm text-gray-500">
-        {documento.version}
+        {versionLabel(documento.version)}
       </td>
 
       <td className="py-3 px-4 text-sm text-gray-500">

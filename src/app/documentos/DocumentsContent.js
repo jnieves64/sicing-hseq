@@ -4,7 +4,8 @@ import ListView from './ListView'
 export default function DocumentsContent({
 
   documents = [],
-  viewMode = 'grid'
+  viewMode = 'grid',
+  selectedCategory = 'all'
 
 }) {
 
@@ -58,6 +59,7 @@ export default function DocumentsContent({
 
         <GridView
           documents={documents}
+          selectedCategory={selectedCategory}
         />
 
       ) : (

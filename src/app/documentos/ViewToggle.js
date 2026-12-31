@@ -26,6 +26,8 @@ import {
   
           type="button"
   
+          aria-label="Vista de cuadrícula"
+          aria-pressed={viewMode === 'grid'}
           onClick={() =>
             setViewMode('grid')
           }
@@ -61,6 +63,8 @@ import {
   
           type="button"
   
+          aria-label="Vista de lista"
+          aria-pressed={viewMode === 'list'}
           onClick={() =>
             setViewMode('list')
           }
