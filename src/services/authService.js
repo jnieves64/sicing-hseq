@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase'
+import { supabase } from '../lib/supabase.js'
+import { hasPortalAccess } from '../lib/accountAccess.mjs'
 
 /**
  * Inicia sesión utilizando Supabase Auth.
@@ -20,9 +21,9 @@ export async function login(email, password) {
 /**
  * Cierra la sesión actual.
  */
-export async function logout() {
+export async function logout(options) {
 
-    const { error } = await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut(options)
 
     return {
         error
@@ -72,20 +73,20 @@ export async function getProfile(authUserId) {
         .eq('auth_user_id', authUserId)
         .single()
 
-    if (userError) {
+    if (userError || !user) {
         return {
             profile: null,
             error: userError
         }
     }
 
-    if (!user.aprobado) {
+    if (!hasPortalAccess(user)) {
         return {
             profile: {
                 id: user.id,
                 nombre: user.nombre,
                 activo: user.activo,
-                aprobado: false,
+                aprobado: user.aprobado,
                 rol: null,
                 cargo: null
             },

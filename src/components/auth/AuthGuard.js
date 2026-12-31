@@ -52,7 +52,7 @@ export default function AuthGuard({ ruta, redirectTo = ruta, children }) {
 
     }, [ruta])
 
-    // true si el módulo requiere sesión activa
+    // Los módulos privados requieren una cuenta activa y aprobada.
     const requiresAuth = moduloError || modulo?.publico === false
 
     const loading = authLoading || moduloLoading

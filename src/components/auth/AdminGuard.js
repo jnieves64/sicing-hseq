@@ -11,10 +11,8 @@ export default function AdminGuard({ children }) {
     const {
         loading,
         isAuthenticated,
-        profile
+        isAdmin
     } = useAuth()
-
-    const isAdmin = profile?.rol?.nombre === 'administrador'
 
     useEffect(() => {
 

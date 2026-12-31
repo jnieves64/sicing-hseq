@@ -16,7 +16,7 @@ export default function LoginForm() {
     const router = useRouter()
     const searchParams = useSearchParams()
 
-    const { login, pendingApproval } = useAuth()
+    const { login } = useAuth()
 
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -42,12 +42,17 @@ export default function LoginForm() {
 
         setLoading(true)
 
-        const { error, pendingApproval } = await login(email, password)
+        const { error, inactive, pendingApproval } = await login(email, password)
 
         setLoading(false)
 
         if (error) {
             setError('Correo o contraseña incorrectos.')
+            return
+        }
+
+        if (inactive) {
+            setError('Tu cuenta está inactiva. Contacta a un administrador.')
             return
         }
 

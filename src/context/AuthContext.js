@@ -1,9 +1,8 @@
 'use client'
 
-import { createContext, useState, useEffect, useRef } from 'react'
-
-export const AuthContext = createContext(null)
-
+import { createContext, useCallback, useEffect, useRef, useState } from 'react'
+import { hasAdminAccess, hasPortalAccess } from '@/lib/accountAccess.mjs'
+import { supabase } from '@/lib/supabase'
 import {
     login as loginService,
     logout as logoutService,
@@ -11,245 +10,133 @@ import {
     getProfile
 } from '@/services/authService'
 
-import { supabase } from '@/lib/supabase'
+export const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-
-    // Sesión de Supabase
-    const [session, setSession] = useState(null)
-
-    // Usuario autenticado (auth.users)
-    const [authUser, setAuthUser] = useState(null)
-
-    // Perfil de la tabla usuarios
-    const [profile, setProfile] = useState(null)
-
-    // Estado de carga inicial
+    const [identity, setIdentity] = useState(null)
     const [loading, setLoading] = useState(true)
+    const requestVersion = useRef(0)
+    const manualRequest = useRef(null)
 
-    // Estado de autenticación
-    const [isAuthenticated, setIsAuthenticated] = useState(false)
-
-    // Usuario autenticado en Supabase pero aún no aprobado por un administrador
-    const [pendingApproval, setPendingApproval] = useState(false)
-
-    const isManualAuthAction = useRef(false)
+    const session = identity?.session ?? null
+    const profile = identity?.profile ?? null
+    const isAuthenticated = Boolean(session) && hasPortalAccess(profile)
+    const isAdmin = isAuthenticated && hasAdminAccess(profile)
 
     const login = async (email, password) => {
-
-        isManualAuthAction.current = true
+        const request = ++requestVersion.current
+        manualRequest.current = request
 
         try {
-
             const { data, error } = await loginService(email, password)
-
             if (error || !data?.session) {
-                return { error, pendingApproval: false }
+                return { error: error ?? new Error('No se obtuvo una sesión.') }
             }
 
             const { profile, error: profileError } = await getProfile(data.session.user.id)
-
-            if (profileError || !profile) {
-                return { error: profileError, pendingApproval: false }
+            if (request !== requestVersion.current) {
+                return { error: new Error('El inicio de sesión fue cancelado.') }
             }
 
-            if (!profile.aprobado) {
+            if (profileError || !hasPortalAccess(profile)) {
+                setIdentity(null)
+                await logoutService({ scope: 'local' })
 
-                await logoutService()
+                if (profileError || !profile) {
+                    return { error: profileError ?? new Error('No se encontró el perfil.') }
+                }
 
-                setSession(null)
-                setAuthUser(null)
-                setProfile(null)
-
-                setIsAuthenticated(false)
-                setPendingApproval(true)
-                setLoading(false)
-
-                return { error: null, pendingApproval: true }
+                return {
+                    inactive: profile.activo !== true,
+                    pendingApproval: profile.activo === true && profile.aprobado !== true
+                }
             }
 
-            setSession(data.session)
-            setAuthUser(data.session.user)
-            setProfile(profile)
-
-            setIsAuthenticated(true)
-            setPendingApproval(false)
-            setLoading(false)
-
-            return { error: null, pendingApproval: false }
-
+            setIdentity({ session: data.session, profile })
+            return { error: null }
+        } catch (error) {
+            if (request === requestVersion.current) setIdentity(null)
+            return { error }
         } finally {
-
-            isManualAuthAction.current = false
-
+            if (manualRequest.current === request) manualRequest.current = null
+            if (request === requestVersion.current) setLoading(false)
         }
-
     }
 
     const logout = async () => {
+        const request = ++requestVersion.current
+        manualRequest.current = request
+        setIdentity(null)
+        setLoading(false)
 
-        await logoutService()
-
-    }
-
-    const refreshSession = async (opciones = {}) => {
-
-        const silencioso = opciones.silencioso === true
-
-        if (!silencioso) {
-            setLoading(true)
-        }
-
-        const {
-            session,
-            error
-        } = await getSession()
-
-
-        if (error || !session) {
-
-            setSession(null)
-            setAuthUser(null)
-            setProfile(null)
-
-            setIsAuthenticated(false)
-            setPendingApproval(false)
-
-            if (!silencioso) {
-                setLoading(false)
-            }
-
-            return
-        }
-
-        const {
-            profile,
-            error: profileError
-        } = await getProfile(session.user.id)
-
-
-        if (profileError || !profile) {
-
-            setSession(null)
-            setAuthUser(null)
-            setProfile(null)
-
-            setIsAuthenticated(false)
-            setPendingApproval(false)
-
-            if (!silencioso) {
-                setLoading(false)
-            }
-
-            return
-        }
-
-        if (!profile.aprobado) {
-
+        try {
             await logoutService()
-
-            setSession(null)
-            setAuthUser(null)
-            setProfile(null)
-
-            setIsAuthenticated(false)
-            setPendingApproval(true)
-
-            if (!silencioso) {
-                setLoading(false)
-            }
-
-            return
+        } finally {
+            if (manualRequest.current === request) manualRequest.current = null
         }
-
-        setSession(session)
-        setAuthUser(session.user)
-
-        setProfile(profile)
-
-        setIsAuthenticated(true)
-        setPendingApproval(false)
-
-        if (!silencioso) {
-            setLoading(false)
-        }
-
     }
 
-    useEffect(() => {
+    const refreshSession = useCallback(async ({ silencioso = false } = {}) => {
+        if (manualRequest.current !== null) return
 
-        // Única llamada que sí debe mostrar el estado de carga completo:
-        // la verificación inicial de sesión al montar la app.
-        refreshSession()
+        const request = ++requestVersion.current
+        if (!silencioso) setLoading(true)
 
-        const {
-            data: { subscription }
-        } = supabase.auth.onAuthStateChange((event) => {
+        try {
+            const { session, error } = await getSession()
+            if (request !== requestVersion.current) return
 
-            console.log(event)
-
-            if (isManualAuthAction.current) {
+            if (error || !session) {
+                setIdentity(null)
                 return
             }
 
-            // Cualquier evento disparado por el listener después del montaje
-            // inicial (incluyendo SIGNED_IN al recuperar el foco de la pestaña,
-            // que es justamente nuestro caso) se maneja en silencio: actualiza
-            // session/profile sin tocar `loading`, para no desmontar los guards
-            // y perder el progreso del usuario en formularios abiertos.
-            refreshSession({ silencioso: true })
+            const { profile, error: profileError } = await getProfile(session.user.id)
+            if (request !== requestVersion.current) return
 
+            if (profileError || !hasPortalAccess(profile)) {
+                setIdentity(null)
+                if (!profileError) await logoutService({ scope: 'local' })
+                return
+            }
+
+            setIdentity({ session, profile })
+        } catch {
+            if (request === requestVersion.current) setIdentity(null)
+        } finally {
+            if (request === requestVersion.current) setLoading(false)
+        }
+    }, [])
+
+    useEffect(() => {
+        let timer = setTimeout(() => refreshSession(), 0)
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+            if (manualRequest.current !== null) return
+
+            // Consultar Auth fuera del callback permite que Supabase libere su bloqueo.
+            clearTimeout(timer)
+            timer = setTimeout(() => refreshSession({ silencioso: true }), 0)
         })
 
         return () => {
+            clearTimeout(timer)
+            requestVersion.current += 1
             subscription.unsubscribe()
         }
-
-    }, [])
-
-    const value = {
-
-        // Estados
-
-        session,
-        authUser,
-        profile,
-        loading,
-        isAuthenticated,
-
-        // Setters
-        // Se exponen para que authService pueda actualizar el contexto
-
-        setSession,
-        setAuthUser,
-        setProfile,
-        setLoading,
-        setIsAuthenticated,
-
-        // Funciones
-
-        login,
-        logout,
-        refreshSession
-
-    }
+    }, [refreshSession])
 
     return (
-        <AuthContext.Provider
-            value={{
-                loading,
-                session,
-                profile,
-                isAuthenticated,
-                pendingApproval,
-                refreshSession,
-                login,
-                logout
-            }}
-        >
+        <AuthContext.Provider value={{
+            loading,
+            session,
+            profile,
+            isAuthenticated,
+            isAdmin,
+            refreshSession,
+            login,
+            logout
+        }}>
             {children}
         </AuthContext.Provider>
     )
-
 }
-
